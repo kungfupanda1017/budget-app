@@ -1,4 +1,4 @@
-"""모델: 거래 1건의 모양을 정의한다."""
+"""모델: 거래와 검색 조건의 모양을 정의한다."""
 
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -31,4 +31,27 @@ class Transaction:
             category=data["category"],
             memo=data.get("memo", ""),
             tags=tuple(data.get("tags", ())),
+        )
+
+
+@dataclass(frozen=True)
+class SearchCondition:
+    """검색 조건. 값이 None인 조건은 검사하지 않는다."""
+
+    start: str | None = None
+    end: str | None = None
+    category: str | None = None
+    type: str | None = None
+    keyword: str | None = None
+    tag: str | None = None
+
+    def matches(self, item: Transaction) -> bool:
+        """거래가 모든 조건에 맞으면 True를 돌려준다."""
+        return (
+            (self.start is None or item.date >= self.start)
+            and (self.end is None or item.date <= self.end)
+            and (self.category is None or item.category == self.category)
+            and (self.type is None or item.type == self.type)
+            and (self.keyword is None or self.keyword.lower() in item.memo.lower())
+            and (self.tag is None or self.tag in item.tags)
         )
